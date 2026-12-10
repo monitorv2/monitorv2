@@ -1,0 +1,27 @@
+name: Patrilog Monitor
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install playwright
+      - run: npx playwright install chromium --with-deps
+      - run: node monitor.js
+      - name: Save known lots to repo
+        run: |
+          git config user.name "Patrilog Bot"
+          git config user.email "bot@patrilog.com"
+          git add known_lots.json || true
+          git diff --cached --quiet || git commit -m "Update known lots"
+          git push || echo "Nothing to push"
